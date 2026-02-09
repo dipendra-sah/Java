@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voice Assistant</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.container {
+    background: white;
+    padding: 30px;
+    border-radius: 15px;
+    width: 400px;
+    text-align: center;
+}
+
+h1 {
+    color: #667eea;
+}
+
+.mic {
+    font-size: 60px;
+    cursor: pointer;
+    margin: 20px 0;
+}
+
+.mic.listening {
+    animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+}
+
+.status {
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+.box {
+    background: #f5f5f5;
+    padding: 10px;
+    border-radius: 8px;
+    margin-top: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>🎙️ Voice Assistant</h1>
+    <div class="mic" id="mic">🎤</div>
+    <div class="status" id="status">Click mic to start</div>
+    <div class="box" id="heard">---</div>
+    <div class="box" id="reply">---</div>
+</div>
+
+<script>
+const mic = document.getElementById("mic");
+const status = document.getElementById("status");
+const heard = document.getElementById("heard");
+const reply = document.getElementById("reply");
+
+let recognition;
+let isListening = false;
+
+// Speech Recognition Setup
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+if (!SpeechRecognition) {
+    alert("Use Chrome or Edge");
+}
+
+recognition = new SpeechRecognition();
+recognition.lang = "en-US";
+recognition.continuous = true;      // 🔥 FIX
+recognition.interimResults = false;
+
+// START LISTENING
+function startListening() {
+    recognition.start();
+    isListening = true;
+    mic.classList.add("listening");
+    status.textContent = "Listening...";
+}
+
+// STOP LISTENING
+function stopListening() {
+    recognition.stop();
+    isListening = false;
+    mic.classList.remove("listening");
+    status.textContent = "Stopped";
+}
+
+// MIC CLICK
+mic.addEventListener("click", () => {
+    if (!isListening) {
+        startListening();
+    } else {
+        stopListening();
+    }
+});
+
+// AUTO-RESTART IF STOPPED (🔥 MAIN FIX)
+recognition.onend = () => {
+    if (isListening) {
+        recognition.start();
+    }
+};
+
+// RESULT
+recognition.onresult = (event) => {
+    const command = event.results[event.results.length - 1][0].transcript.toLowerCase();
+    heard.textContent = command;
+    handleCommand(command);
+};
+
+// SPEAK
+function speak(text) {
+    const speech = new SpeechSynthesisUtterance(text);
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(speech);
+}
+
+// COMMAND HANDLER
+function handleCommand(cmd) {
+
+    // OPEN YOUTUBE
+    if (cmd.includes("open youtube")) {
+        window.open("https://www.youtube.com", "_blank");
+        respond("Opening YouTube");
+        return;
+    }
+
+    // PLAY SONG ON YOUTUBE
+    if (cmd.startsWith("play")) {
+        const song = cmd.replace("play", "").trim();
+        if (song.length > 0) {
+            const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(song)}&sp=EgIQAQ%253D%253D`;
+            window.open(url, "_blank");
+            respond(`Playing ${song} on YouTube`);
+            return;
+        }
+    }
+
+    // TIME
+    if (cmd.includes("time")) {
+        respond(new Date().toLocaleTimeString());
+        return;
+    }
+
+    // DATE
+    if (cmd.includes("date")) {
+        respond(new Date().toDateString());
+        return;
+    }
+
+    // HELLO
+    if (cmd.includes("hello") || cmd.includes("hi")) {
+        respond("Hello! How can I help?");
+        return;
+    }
+}
+
+// RESPONSE
+function respond(text) {
+    reply.textContent = text;
+    speak(text);
+}
+</script>
+
+</body>
+</html>
